@@ -21,6 +21,6 @@ jobs:
       - name: Train and evaluate classifier
         run: python scripts/train.py
       - name: Run tests
-        run: pytest -q
+        run: python -m pytest -q
       - name: CLI smoke test
         run: python -m nyayagent "my employer has not paid my salary for 3 months"
