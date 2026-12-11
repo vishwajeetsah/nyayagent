@@ -1,0 +1,67 @@
+"""Section 12, Legal Services Authorities Act, 1987 eligibility logic.
+
+Categories (a)-(h) entitle a person to free legal services. Income limits
+under Section 12(h) are notified per State; the table below is a placeholder
+to be replaced with the current State Legal Services Authority notification
+before production use.
+"""
+from __future__ import annotations
+
+# Section 12 entitlement groups (simplified, plain-language keys)
+SECTION_12_GROUPS = {
+    "sc_st": "Member of a Scheduled Caste or Scheduled Tribe — S.12(a)",
+    "trafficking_begar": "Victim of trafficking / begar — S.12(b)",
+    "woman_child": "Woman or child — S.12(c)",
+    "disability": "Person with disability / mental illness — S.12(d)",
+    "disaster_atrocity": "Victim of disaster, ethnic/caste violence, flood, drought, earthquake or industrial disaster — S.12(e)",
+    "industrial_workman": "Industrial workman — S.12(f)",
+    "custody": "Person in custody (incl. protective home / juvenile home) — S.12(g)",
+    "income": "Annual income below the State-notified limit — S.12(h)",
+}
+
+# Placeholder annual income limits (INR) under S.12(h); verify with the
+# concerned SLSA notification. "default" applies where not listed.
+STATE_INCOME_LIMITS_INR = {
+    "default": 300_000,
+    "Madhya Pradesh": 300_000,
+    "Delhi": 300_000,
+    "Maharashtra": 300_000,
+    "Uttar Pradesh": 300_000,
+    "Bihar": 300_000,
+}
+
+
+def check_eligibility(groups: list[str] | None = None,
+                      annual_income_inr: float | None = None,
+                      state: str | None = None) -> dict:
+    """Return eligibility verdict with the statutory basis.
+
+    Any Section 12(a)-(g) group qualifies irrespective of income.
+    Otherwise Section 12(h) income test applies.
+    """
+    groups = [g for g in (groups or []) if g in SECTION_12_GROUPS and g != "income"]
+    if groups:
+        return {
+            "eligible": True,
+            "basis": [SECTION_12_GROUPS[g] for g in groups],
+            "note": "Entitled to free legal services irrespective of income. "
+                    "Final determination rests with the competent Legal Services Authority.",
+        }
+    limit = STATE_INCOME_LIMITS_INR.get(state or "default", STATE_INCOME_LIMITS_INR["default"])
+    if annual_income_inr is None:
+        return {
+            "eligible": None,
+            "basis": [SECTION_12_GROUPS["income"]],
+            "income_limit_inr": limit,
+            "note": "Income not provided. Eligible under S.12(h) if annual income "
+                    f"is below ₹{limit:,} (placeholder limit — verify State notification).",
+        }
+    eligible = annual_income_inr < limit
+    return {
+        "eligible": eligible,
+        "basis": [SECTION_12_GROUPS["income"]],
+        "income_limit_inr": limit,
+        "note": ("Below the placeholder State income limit." if eligible
+                 else "Above the placeholder State income limit; DLSA may still "
+                      "consider the case — final determination rests with the Authority."),
+    }
