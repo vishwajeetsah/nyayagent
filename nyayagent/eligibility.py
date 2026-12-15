@@ -37,8 +37,15 @@ def check_eligibility(groups: list[str] | None = None,
     """Return eligibility verdict with the statutory basis.
 
     Any Section 12(a)-(g) group qualifies irrespective of income.
-    Otherwise Section 12(h) income test applies.
+    Otherwise Section 12(h) income test applies: income must be *below*
+    the State-notified limit, so income exactly at the limit does not
+    qualify on the income ground alone.
+
+    Raises ValueError for a negative annual income, which is never a
+    valid input and must not silently read as "below the limit".
     """
+    if annual_income_inr is not None and annual_income_inr < 0:
+        raise ValueError("annual_income_inr cannot be negative")
     groups = [g for g in (groups or []) if g in SECTION_12_GROUPS and g != "income"]
     if groups:
         return {
@@ -47,7 +54,11 @@ def check_eligibility(groups: list[str] | None = None,
             "note": "Entitled to free legal services irrespective of income. "
                     "Final determination rests with the competent Legal Services Authority.",
         }
-    limit = STATE_INCOME_LIMITS_INR.get(state or "default", STATE_INCOME_LIMITS_INR["default"])
+    # Normalise state spelling (" madhya pradesh " -> "Madhya Pradesh") so
+    # user-typed input still matches the table instead of falling through
+    # to the default limit unnoticed.
+    state_key = " ".join((state or "").split()).title()
+    limit = STATE_INCOME_LIMITS_INR.get(state_key, STATE_INCOME_LIMITS_INR["default"])
     if annual_income_inr is None:
         return {
             "eligible": None,
