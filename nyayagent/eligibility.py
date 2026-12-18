@@ -7,6 +7,8 @@ before production use.
 """
 from __future__ import annotations
 
+import math
+
 # Section 12 entitlement groups (simplified, plain-language keys)
 SECTION_12_GROUPS = {
     "sc_st": "Member of a Scheduled Caste or Scheduled Tribe — S.12(a)",
@@ -41,12 +43,24 @@ def check_eligibility(groups: list[str] | None = None,
     the State-notified limit, so income exactly at the limit does not
     qualify on the income ground alone.
 
-    Raises ValueError for a negative annual income, which is never a
-    valid input and must not silently read as "below the limit".
+    Raises ValueError for a negative or non-finite annual income, and
+    for an unknown group key: neither must silently fall through to a
+    verdict (a mistyped group would otherwise drop a Section 12(a)-(g)
+    entitlement into the income test unnoticed).
     """
-    if annual_income_inr is not None and annual_income_inr < 0:
-        raise ValueError("annual_income_inr cannot be negative")
-    groups = [g for g in (groups or []) if g in SECTION_12_GROUPS and g != "income"]
+    if annual_income_inr is not None:
+        if not math.isfinite(annual_income_inr):
+            raise ValueError("annual_income_inr must be a finite number")
+        if annual_income_inr < 0:
+            raise ValueError("annual_income_inr cannot be negative")
+    unknown = [g for g in (groups or []) if g not in SECTION_12_GROUPS]
+    if unknown:
+        raise ValueError(
+            f"unknown Section 12 group(s): {', '.join(map(str, unknown))}; "
+            f"valid keys: {', '.join(SECTION_12_GROUPS)}")
+    # Dedupe, preserving order, so a repeated group is cited once.
+    groups = list(dict.fromkeys(
+        g for g in (groups or []) if g != "income"))
     if groups:
         return {
             "eligible": True,

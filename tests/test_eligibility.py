@@ -40,3 +40,22 @@ def test_state_name_normalised():
     out = check_eligibility(annual_income_inr=120_000, state="  madhya   pradesh ")
     assert out["eligible"] is True
     assert out["income_limit_inr"] == STATE_INCOME_LIMITS_INR["Madhya Pradesh"]
+
+
+def test_unknown_group_rejected():
+    # A mistyped key must not silently drop a S.12(a)-(g) entitlement
+    # into the income test.
+    with pytest.raises(ValueError):
+        check_eligibility(groups=["woman"], annual_income_inr=120_000)
+
+
+def test_duplicate_groups_cited_once():
+    out = check_eligibility(groups=["woman_child", "woman_child"])
+    assert out["eligible"] is True
+    assert len(out["basis"]) == 1
+
+
+def test_non_finite_income_rejected():
+    for bad in (float("nan"), float("inf")):
+        with pytest.raises(ValueError):
+            check_eligibility(annual_income_inr=bad, state="Madhya Pradesh")
