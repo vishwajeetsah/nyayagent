@@ -59,3 +59,16 @@ def test_non_finite_income_rejected():
     for bad in (float("nan"), float("inf")):
         with pytest.raises(ValueError):
             check_eligibility(annual_income_inr=bad, state="Madhya Pradesh")
+
+
+def test_wrong_input_types_rejected():
+    # A bare string must not be iterated character by character, and
+    # True must not pass as an annual income of 1 rupee.
+    with pytest.raises(ValueError):
+        check_eligibility(groups="woman_child")
+    with pytest.raises(ValueError):
+        check_eligibility(annual_income_inr=True, state="Madhya Pradesh")
+    with pytest.raises(ValueError):
+        check_eligibility(annual_income_inr="120000", state="Madhya Pradesh")
+    with pytest.raises(ValueError):
+        check_eligibility(annual_income_inr=120_000, state=123)

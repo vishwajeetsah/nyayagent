@@ -46,9 +46,20 @@ def check_eligibility(groups: list[str] | None = None,
     Raises ValueError for a negative or non-finite annual income, and
     for an unknown group key: neither must silently fall through to a
     verdict (a mistyped group would otherwise drop a Section 12(a)-(g)
-    entitlement into the income test unnoticed).
+    entitlement into the income test unnoticed). Wrong types are also
+    rejected: a bare string for ``groups`` would otherwise be iterated
+    character by character, and ``True`` would pass as an income of 1.
     """
+    if groups is not None and not isinstance(groups, (list, tuple)):
+        raise ValueError(
+            "groups must be a list of Section 12 group keys, "
+            f"e.g. ['woman_child']; valid keys: {', '.join(SECTION_12_GROUPS)}")
+    if state is not None and not isinstance(state, str):
+        raise ValueError("state must be a string or None")
     if annual_income_inr is not None:
+        if isinstance(annual_income_inr, bool) or not isinstance(
+                annual_income_inr, (int, float)):
+            raise ValueError("annual_income_inr must be a number")
         if not math.isfinite(annual_income_inr):
             raise ValueError("annual_income_inr must be a finite number")
         if annual_income_inr < 0:
