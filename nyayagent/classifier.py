@@ -75,7 +75,7 @@ class IssueClassifier:
         self.model = model or load_model()
 
     def predict(self, text: str) -> dict:
-        if not text or not text.strip():
+        if not isinstance(text, str) or not text.strip():
             raise ValueError("text must be a non-empty problem statement")
         proba = self.model.predict_proba([text])[0]
         classes = list(self.model.classes_)

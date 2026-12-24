@@ -31,3 +31,13 @@ def test_predict_rejects_empty():
         assert False, "expected ValueError"
     except ValueError:
         pass
+
+
+def test_predict_rejects_non_string():
+    clf = IssueClassifier(model=train())
+    for bad in (None, 42, ["salary not paid"]):
+        try:
+            clf.predict(bad)
+            assert False, "expected ValueError"
+        except ValueError:
+            pass
