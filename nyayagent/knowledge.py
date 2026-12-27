@@ -36,7 +36,10 @@ NEXT_STEPS = [
 
 
 def document_checklist(category: str) -> list[str]:
-    return DOCUMENT_CHECKLISTS.get(category, DOCUMENT_CHECKLISTS["general_civil"])
+    # Return a copy: callers may annotate/trim the list for one citizen,
+    # and that must not mutate the shared checklist for everyone after.
+    return list(DOCUMENT_CHECKLISTS.get(
+        category, DOCUMENT_CHECKLISTS["general_civil"]))
 
 
 def next_steps(category: str) -> list[str]:
