@@ -41,8 +41,17 @@ class NyayAgent:
         results["classify_issue"] = TOOL_REGISTRY["classify_issue"](text)
         category = results["classify_issue"]["category"]
 
+        # Validate before merging: a bare string ("woman_child") would
+        # otherwise crash on string + list (or be iterated character by
+        # character), and a tuple is valid for check_eligibility but
+        # cannot be added to the hint list. Fail with the same clear
+        # message the eligibility check gives.
+        if groups is not None and not isinstance(groups, (list, tuple)):
+            raise ValueError(
+                "groups must be a list of Section 12 group keys, "
+                "e.g. ['woman_child']")
         hinted = CATEGORY_SECTION12_HINTS.get(category, [])
-        merged_groups = sorted(set((groups or []) + hinted))
+        merged_groups = list(dict.fromkeys(list(groups or []) + hinted))
         results["eligibility_check"] = TOOL_REGISTRY["eligibility_check"](
             groups=merged_groups, annual_income_inr=annual_income_inr, state=state)
         results["document_checklist"] = TOOL_REGISTRY["document_checklist"](category)

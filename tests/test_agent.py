@@ -1,3 +1,5 @@
+import pytest
+
 from nyayagent.agent import NyayAgent
 
 
@@ -19,4 +21,17 @@ def test_agent_women_child_eligibility_hint():
     agent = NyayAgent()
     out = agent.run("my husband beats me daily and I need protection order")
     assert out["category"] == "women_child"
+    assert out["results"]["eligibility_check"]["eligible"] is True
+
+
+def test_agent_groups_must_be_a_list_not_a_bare_string():
+    agent = NyayAgent()
+    with pytest.raises(ValueError, match="groups must be a list"):
+        agent.run("my employer has not paid my salary", groups="industrial_workman")
+
+
+def test_agent_accepts_groups_as_tuple():
+    agent = NyayAgent()
+    out = agent.run("my employer has not paid my salary",
+                    groups=("industrial_workman",))
     assert out["results"]["eligibility_check"]["eligible"] is True
