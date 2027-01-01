@@ -29,6 +29,8 @@ def test_income_exactly_at_limit_not_eligible():
     limit = STATE_INCOME_LIMITS_INR["Madhya Pradesh"]
     out = check_eligibility(annual_income_inr=limit, state="Madhya Pradesh")
     assert out["eligible"] is False
+    # The note must say "at" the limit, not "above" it.
+    assert out["note"].startswith("At the placeholder")
 
 
 def test_negative_income_rejected():

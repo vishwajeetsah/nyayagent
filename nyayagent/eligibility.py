@@ -93,11 +93,20 @@ def check_eligibility(groups: list[str] | None = None,
                     f"is below ₹{limit:,} (placeholder limit — verify State notification).",
         }
     eligible = annual_income_inr < limit
+    if eligible:
+        note = "Below the placeholder State income limit."
+    elif annual_income_inr == limit:
+        # S.12(h) requires income *below* the limit, so exactly at the
+        # limit does not qualify — but it is not "above" it either.
+        note = ("At the placeholder State income limit; S.12(h) requires "
+                "income below the limit. DLSA may still consider the "
+                "case — final determination rests with the Authority.")
+    else:
+        note = ("Above the placeholder State income limit; DLSA may still "
+                "consider the case — final determination rests with the Authority.")
     return {
         "eligible": eligible,
         "basis": [SECTION_12_GROUPS["income"]],
         "income_limit_inr": limit,
-        "note": ("Below the placeholder State income limit." if eligible
-                 else "Above the placeholder State income limit; DLSA may still "
-                      "consider the case — final determination rests with the Authority."),
+        "note": note,
     }
